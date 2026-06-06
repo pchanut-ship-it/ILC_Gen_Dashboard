@@ -1,0 +1,565 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dynamic Dashboard Prompt Generator</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Sarabun:wght@300;400;500;600;700&display=swap');
+        body {
+            font-family: 'Sarabun', sans-serif;
+            background-color: #f3f4f6;
+        }
+        .color-picker-wrapper {
+            position: relative;
+            width: 40px;
+            height: 40px;
+            border-radius: 8px;
+            overflow: hidden;
+            border: 2px solid #e5e7eb;
+        }
+        .color-picker-wrapper input[type="color"] {
+            position: absolute;
+            top: -10px;
+            left: -10px;
+            width: 60px;
+            height: 60px;
+            cursor: pointer;
+        }
+        /* Custom Scrollbar */
+        ::-webkit-scrollbar {
+            width: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #f1f1f1; 
+            border-radius: 4px;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #cbd5e1; 
+            border-radius: 4px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #94a3b8; 
+        }
+        /* Tab Styles */
+        .tab-btn {
+            transition: all 0.3s ease;
+        }
+        .tab-btn.active {
+            border-bottom-width: 3px;
+        }
+        .tab-btn.active.tab-dynamic {
+            border-bottom-color: #3b82f6;
+            color: #1d4ed8;
+            font-weight: 700;
+        }
+        .tab-btn.active.tab-static {
+            border-bottom-color: #a855f7;
+            color: #7e22ce;
+            font-weight: 700;
+        }
+    </style>
+</head>
+<body class="min-h-screen text-slate-800 p-4 md:p-8">
+
+    <div class="max-w-6xl mx-auto grid grid-cols-1 lg:grid-cols-12 gap-6">
+        
+        <!-- Left Column: Form Setup -->
+        <div class="bg-white rounded-2xl shadow-lg flex flex-col overflow-hidden lg:col-span-5">
+            
+            <!-- Tabs -->
+            <div class="flex border-b border-slate-200 bg-slate-50">
+                <button onclick="switchTab('dynamic')" id="tabBtn-dynamic" class="tab-btn active tab-dynamic flex-1 py-4 px-2 text-center text-slate-500 font-medium hover:bg-slate-100 flex items-center justify-center gap-2">
+                    <i class="fa-solid fa-cloud"></i> Dynamic (Google Sheets)
+                </button>
+                <button onclick="switchTab('static')" id="tabBtn-static" class="tab-btn tab-static flex-1 py-4 px-2 text-center text-slate-500 font-medium hover:bg-slate-100 flex items-center justify-center gap-2">
+                    <i class="fa-solid fa-file-code"></i> Static (JSON/CSV/API)
+                </button>
+            </div>
+
+            <div class="p-6 md:p-8 flex-grow overflow-y-auto">
+                <div class="mb-4 flex justify-between items-center">
+                    <div>
+                        <h1 class="text-xl font-bold text-slate-800 flex items-center gap-2">
+                            <i class="fa-solid fa-wand-magic-sparkles text-yellow-500"></i> ตั้งค่า Dashboard
+                        </h1>
+                    </div>
+                    <button onclick="clearData()" class="text-sm text-slate-500 hover:text-red-500 flex items-center gap-1 transition-colors">
+                        <i class="fa-solid fa-trash-can"></i> ล้างข้อมูล
+                    </button>
+                </div>
+
+                <!-- ================= DYNAMIC FORM ================= -->
+                <div id="dynamic-form" class="space-y-6">
+                    <!-- 1. Dashboard Name -->
+                    <div>
+                        <label class="block text-sm font-bold text-slate-700 mb-1">1. ชื่อ Dashboard</label>
+                        <input type="text" id="dyn-dashboardName" placeholder="เช่น ข้อมูลสรุปผลการดำเนินงาน" 
+                            class="w-full px-4 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 outline-none transition-all">
+                    </div>
+
+                    <!-- 2. Sheet Name -->
+                    <div>
+                        <label class="block text-sm font-bold text-slate-700 mb-1">2. ชื่อ SheetName (Google Sheets)</label>
+                        <input type="text" id="dyn-sheetName" placeholder="เช่น Data2024, RawData" 
+                            class="w-full px-4 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 outline-none transition-all">
+                    </div>
+
+                    <!-- 3. Chart Library Questionnaire -->
+                    <div class="bg-blue-50 p-4 rounded-xl border border-blue-100">
+                        <label class="block text-sm font-bold text-slate-800 mb-3">
+                            <i class="fa-solid fa-chart-pie text-blue-500 mr-1"></i> 3. วิเคราะห์ Chart Library
+                        </label>
+                        <div class="space-y-4">
+                            <!-- Q1 -->
+                            <div class="text-sm">
+                                <p class="font-semibold mb-2">3.1 ลักษณะข้อมูลที่คุณจัดการเป็นแบบไหน?</p>
+                                <label class="flex items-center gap-2 mb-1 cursor-pointer">
+                                    <input type="radio" name="dyn-q1" value="echarts" class="text-blue-600 focus:ring-blue-500"> ข้อมูลขนาดใหญ่และซับซ้อนมาก
+                                </label>
+                                <label class="flex items-center gap-2 mb-1 cursor-pointer">
+                                    <input type="radio" name="dyn-q1" value="apexcharts" class="text-blue-600 focus:ring-blue-500" checked> ข้อมูลขนาดกลาง เน้นความสวยงามพร้อมใช้
+                                </label>
+                                <label class="flex items-center gap-2 cursor-pointer">
+                                    <input type="radio" name="dyn-q1" value="chartjs" class="text-blue-600 focus:ring-blue-500"> ข้อมูลทั่วไป เน้นรวดเร็วและเรียบง่าย
+                                </label>
+                            </div>
+                            <!-- Q2 -->
+                            <div class="text-sm border-t pt-3 border-blue-200">
+                                <p class="font-semibold mb-2">3.2 สไตล์การออกแบบที่ชื่นชอบ?</p>
+                                <label class="flex items-center gap-2 mb-1 cursor-pointer">
+                                    <input type="radio" name="dyn-q2" value="echarts" class="text-blue-600 focus:ring-blue-500"> ปรับแต่งได้อิสระทุกจุด (Customizable)
+                                </label>
+                                <label class="flex items-center gap-2 mb-1 cursor-pointer">
+                                    <input type="radio" name="dyn-q2" value="apexcharts" class="text-blue-600 focus:ring-blue-500" checked> ทันสมัย มี Animation โดดเด่น
+                                </label>
+                                <label class="flex items-center gap-2 cursor-pointer">
+                                    <input type="radio" name="dyn-q2" value="chartjs" class="text-blue-600 focus:ring-blue-500"> คลาสสิก น้ำหนักเบา สบายตา
+                                </label>
+                            </div>
+                            <!-- Q3 -->
+                            <div class="text-sm border-t pt-3 border-blue-200">
+                                <p class="font-semibold mb-2">3.3 ความต้องการด้านการตอบสนอง (Interactivity)?</p>
+                                <label class="flex items-center gap-2 mb-1 cursor-pointer">
+                                    <input type="radio" name="dyn-q3" value="echarts" class="text-blue-600 focus:ring-blue-500"> ต้องการลูกเล่นเยอะ เช่น Zoom ลึกๆ, Pan, Brush
+                                </label>
+                                <label class="flex items-center gap-2 mb-1 cursor-pointer">
+                                    <input type="radio" name="dyn-q3" value="apexcharts" class="text-blue-600 focus:ring-blue-500" checked> แค่มี Tooltip สวยๆ และ Hover ที่ดูดี
+                                </label>
+                                <label class="flex items-center gap-2 cursor-pointer">
+                                    <input type="radio" name="dyn-q3" value="chartjs" class="text-blue-600 focus:ring-blue-500"> ต้องการแค่ฟังก์ชันพื้นฐาน
+                                </label>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- 4. Theme Color -->
+                    <div>
+                        <label class="block text-sm font-bold text-slate-700 mb-2">4. สีหลักของ Dashboard (Theme Color)</label>
+                        <div class="flex items-center gap-3">
+                            <div class="color-picker-wrapper">
+                                <input type="color" id="dyn-themeColor" value="#3b82f6" oninput="updateHex('dyn')">
+                            </div>
+                            <span id="dyn-colorHex" class="font-mono text-sm text-slate-600 bg-slate-100 px-2 py-1 rounded">#3b82f6</span>
+                        </div>
+                    </div>
+
+                    <!-- 5. Extra Requirements -->
+                    <div>
+                        <label class="block text-sm font-bold text-slate-700 mb-1">5. เงื่อนไข/ความต้องการเพิ่มเติม (ไม่บังคับ)</label>
+                        <textarea id="dyn-extraReq" rows="3" placeholder="เช่น ต้องการกราฟแท่งเปรียบเทียบยอดขายรายเดือน, เน้นข้อมูลปี 2024 เป็นหลัก" 
+                            class="w-full px-4 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 outline-none transition-all resize-none"></textarea>
+                    </div>
+                </div>
+
+                <!-- ================= STATIC FORM ================= -->
+                <div id="static-form" class="space-y-6 hidden">
+                    <!-- 1. Dashboard Name -->
+                    <div>
+                        <label class="block text-sm font-bold text-slate-700 mb-1">1. ชื่อ Dashboard</label>
+                        <input type="text" id="stat-dashboardName" placeholder="เช่น ข้อมูลสถิติทั่วไป" 
+                            class="w-full px-4 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-purple-500 outline-none transition-all">
+                    </div>
+
+                    <!-- 2. Data Format -->
+                    <div>
+                        <label class="block text-sm font-bold text-slate-700 mb-1">2. รูปแบบของข้อมูลที่จะใช้งาน</label>
+                        <select id="stat-dataType" class="w-full px-4 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-purple-500 outline-none transition-all bg-white cursor-pointer">
+                            <option value="Raw Data (Embedded directly in the code, e.g., JSON array)">วางข้อมูลลงไปในโค้ดโดยตรง (แนะนำ / ง่ายที่สุด)</option>
+                            <option value="CSV Format (Embedded as a string variable in the code)">วางข้อมูลแบบตาราง CSV (คัดลอกจาก Excel มาวาง)</option>
+                            <option value="External Link / API (Fetch data from URL)">ดึงข้อมูลจากลิงก์หรือเว็บไซต์ภายนอก (URL / API)</option>
+                            <option value="Uploaded File (Parse data from user uploaded file via JavaScript File API)">ดึงข้อมูลจากไฟล์ที่ upload ให้ (อ่านไฟล์จากเครื่อง)</option>
+                        </select>
+                    </div>
+
+                    <!-- 3. Chart Library Questionnaire -->
+                    <div class="bg-purple-50 p-4 rounded-xl border border-purple-100">
+                        <label class="block text-sm font-bold text-slate-800 mb-3">
+                            <i class="fa-solid fa-chart-pie text-purple-500 mr-1"></i> 3. วิเคราะห์ Chart Library
+                        </label>
+                        <div class="space-y-4">
+                            <!-- Q1 -->
+                            <div class="text-sm">
+                                <p class="font-semibold mb-2">3.1 ลักษณะข้อมูลที่คุณจัดการเป็นแบบไหน?</p>
+                                <label class="flex items-center gap-2 mb-1 cursor-pointer">
+                                    <input type="radio" name="stat-q1" value="echarts" class="text-purple-600 focus:ring-purple-500"> ข้อมูลขนาดใหญ่และซับซ้อนมาก
+                                </label>
+                                <label class="flex items-center gap-2 mb-1 cursor-pointer">
+                                    <input type="radio" name="stat-q1" value="apexcharts" class="text-purple-600 focus:ring-purple-500" checked> ข้อมูลขนาดกลาง เน้นความสวยงามพร้อมใช้
+                                </label>
+                                <label class="flex items-center gap-2 cursor-pointer">
+                                    <input type="radio" name="stat-q1" value="chartjs" class="text-purple-600 focus:ring-purple-500"> ข้อมูลทั่วไป เน้นรวดเร็วและเรียบง่าย
+                                </label>
+                            </div>
+                            <!-- Q2 -->
+                            <div class="text-sm border-t pt-3 border-purple-200">
+                                <p class="font-semibold mb-2">3.2 สไตล์การออกแบบที่ชื่นชอบ?</p>
+                                <label class="flex items-center gap-2 mb-1 cursor-pointer">
+                                    <input type="radio" name="stat-q2" value="echarts" class="text-purple-600 focus:ring-purple-500"> ปรับแต่งได้อิสระทุกจุด (Customizable)
+                                </label>
+                                <label class="flex items-center gap-2 mb-1 cursor-pointer">
+                                    <input type="radio" name="stat-q2" value="apexcharts" class="text-purple-600 focus:ring-purple-500" checked> ทันสมัย มี Animation โดดเด่น
+                                </label>
+                                <label class="flex items-center gap-2 cursor-pointer">
+                                    <input type="radio" name="stat-q2" value="chartjs" class="text-purple-600 focus:ring-purple-500"> คลาสสิก น้ำหนักเบา สบายตา
+                                </label>
+                            </div>
+                            <!-- Q3 -->
+                            <div class="text-sm border-t pt-3 border-purple-200">
+                                <p class="font-semibold mb-2">3.3 ความต้องการด้านการตอบสนอง (Interactivity)?</p>
+                                <label class="flex items-center gap-2 mb-1 cursor-pointer">
+                                    <input type="radio" name="stat-q3" value="echarts" class="text-purple-600 focus:ring-purple-500"> ต้องการลูกเล่นเยอะ เช่น Zoom ลึกๆ, Pan, Brush
+                                </label>
+                                <label class="flex items-center gap-2 mb-1 cursor-pointer">
+                                    <input type="radio" name="stat-q3" value="apexcharts" class="text-purple-600 focus:ring-purple-500" checked> แค่มี Tooltip สวยๆ และ Hover ที่ดูดี
+                                </label>
+                                <label class="flex items-center gap-2 cursor-pointer">
+                                    <input type="radio" name="stat-q3" value="chartjs" class="text-purple-600 focus:ring-purple-500"> ต้องการแค่ฟังก์ชันพื้นฐาน
+                                </label>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- 4. Theme Color -->
+                    <div>
+                        <label class="block text-sm font-bold text-slate-700 mb-2">4. สีหลักของ Dashboard (Theme Color)</label>
+                        <div class="flex items-center gap-3">
+                            <div class="color-picker-wrapper">
+                                <input type="color" id="stat-themeColor" value="#a855f7" oninput="updateHex('stat')">
+                            </div>
+                            <span id="stat-colorHex" class="font-mono text-sm text-slate-600 bg-slate-100 px-2 py-1 rounded">#a855f7</span>
+                        </div>
+                    </div>
+
+                    <!-- 5. Extra Requirements -->
+                    <div>
+                        <label class="block text-sm font-bold text-slate-700 mb-1">5. เงื่อนไข/ความต้องการเพิ่มเติม (ไม่บังคับ)</label>
+                        <textarea id="stat-extraReq" rows="3" placeholder="เช่น ต้องการกราฟแท่งเปรียบเทียบยอดขายรายเดือน, เน้นข้อมูลปี 2024 เป็นหลัก" 
+                            class="w-full px-4 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-purple-500 outline-none transition-all resize-none"></textarea>
+                    </div>
+                </div>
+
+            </div>
+            
+            <!-- Generate Button Area -->
+            <div class="p-6 md:p-8 bg-slate-50 border-t border-slate-200">
+                <button id="generateBtn" onclick="generatePrompt()" class="w-full bg-slate-800 hover:bg-slate-900 text-white font-bold py-3 px-4 rounded-xl shadow-md transition-all flex justify-center items-center gap-2">
+                    <i id="generateIcon" class="fa-solid fa-gears"></i> <span id="generateText">สร้าง Prompt</span>
+                </button>
+            </div>
+        </div>
+
+        <!-- Right Column: Result -->
+        <div class="bg-slate-900 rounded-2xl shadow-lg flex flex-col overflow-hidden relative lg:col-span-7 h-[800px] lg:h-auto">
+            
+            <!-- Reminder Banner -->
+            <div class="bg-blue-600 text-white px-4 py-2 text-sm flex items-center gap-2">
+                <i class="fa-solid fa-circle-info"></i> 
+                <strong>ข้อควรจำ:</strong> อย่าลืมแนบ Header และข้อมูลแถวแรกลงไปต่อท้าย Prompt ทุกครั้ง!
+            </div>
+
+            <div class="bg-slate-800 px-4 py-3 border-b border-slate-700 flex justify-between items-center">
+                <div class="flex items-center gap-2">
+                    <div class="w-3 h-3 rounded-full bg-red-500"></div>
+                    <div class="w-3 h-3 rounded-full bg-yellow-500"></div>
+                    <div class="w-3 h-3 rounded-full bg-green-500"></div>
+                    <span class="ml-2 text-slate-400 text-sm font-mono">Generated Prompt</span>
+                </div>
+                <button id="copyBtn" onclick="copyPrompt()" class="text-slate-300 hover:text-white bg-slate-700 hover:bg-slate-600 px-3 py-1.5 rounded text-sm transition-colors flex items-center gap-2">
+                    <i id="copyIcon" class="fa-regular fa-copy"></i> <span id="copyText">Copy Prompt</span>
+                </button>
+            </div>
+            
+            <div class="p-4 flex-grow relative overflow-hidden">
+                <textarea id="promptOutput" readonly
+                    class="w-full h-full bg-transparent text-slate-300 font-mono text-sm resize-none outline-none leading-relaxed whitespace-pre-wrap"
+                    placeholder="Prompt จะปรากฏที่นี่..."></textarea>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let currentTab = 'dynamic';
+
+        function switchTab(tabName) {
+            currentTab = tabName;
+            
+            // Toggle Forms
+            document.getElementById('dynamic-form').classList.toggle('hidden', tabName !== 'dynamic');
+            document.getElementById('static-form').classList.toggle('hidden', tabName !== 'static');
+            
+            // Toggle Tab Buttons Styling
+            const btnDyn = document.getElementById('tabBtn-dynamic');
+            const btnStat = document.getElementById('tabBtn-static');
+            const mainGenerateBtn = document.getElementById('generateBtn');
+
+            if (tabName === 'dynamic') {
+                btnDyn.classList.add('active', 'tab-dynamic');
+                btnStat.classList.remove('active', 'tab-static');
+                mainGenerateBtn.className = "w-full bg-blue-600 hover:bg-blue-700 text-white font-bold py-3 px-4 rounded-xl shadow-md transition-all flex justify-center items-center gap-2";
+            } else {
+                btnStat.classList.add('active', 'tab-static');
+                btnDyn.classList.remove('active', 'tab-dynamic');
+                mainGenerateBtn.className = "w-full bg-purple-600 hover:bg-purple-700 text-white font-bold py-3 px-4 rounded-xl shadow-md transition-all flex justify-center items-center gap-2";
+            }
+
+            // Generate prompt automatically on switch
+            generatePrompt();
+        }
+
+        function updateHex(prefix) {
+            const val = document.getElementById(`${prefix}-themeColor`).value;
+            document.getElementById(`${prefix}-colorHex`).textContent = val;
+        }
+
+        function calculateLibrary(prefix) {
+            let scores = { echarts: 0, apexcharts: 0, chartjs: 0 };
+            const q1 = document.querySelector(`input[name="${prefix}-q1"]:checked`).value;
+            const q2 = document.querySelector(`input[name="${prefix}-q2"]:checked`).value;
+            const q3 = document.querySelector(`input[name="${prefix}-q3"]:checked`).value;
+
+            scores[q1]++; scores[q2]++; scores[q3]++;
+
+            let winner = 'ApexCharts'; 
+            let maxScore = -1;
+
+            for (const [lib, score] of Object.entries(scores)) {
+                if (score > maxScore) {
+                    maxScore = score;
+                    if (lib === 'echarts') winner = 'Apache ECharts';
+                    if (lib === 'apexcharts') winner = 'ApexCharts';
+                    if (lib === 'chartjs') winner = 'Chart.js';
+                }
+            }
+            return winner;
+        }
+
+        function clearData() {
+            const prefix = currentTab === 'dynamic' ? 'dyn' : 'stat';
+            document.getElementById(`${prefix}-dashboardName`).value = '';
+            document.getElementById(`${prefix}-extraReq`).value = '';
+            
+            if (prefix === 'dyn') {
+                document.getElementById(`dyn-sheetName`).value = '';
+                document.querySelector('input[name="dyn-q1"][value="apexcharts"]').checked = true;
+                document.querySelector('input[name="dyn-q2"][value="apexcharts"]').checked = true;
+                document.querySelector('input[name="dyn-q3"][value="apexcharts"]').checked = true;
+                document.getElementById('dyn-themeColor').value = '#3b82f6';
+                updateHex('dyn');
+            } else {
+                document.getElementById('stat-dataType').selectedIndex = 0;
+                document.querySelector('input[name="stat-q1"][value="apexcharts"]').checked = true;
+                document.querySelector('input[name="stat-q2"][value="apexcharts"]').checked = true;
+                document.querySelector('input[name="stat-q3"][value="apexcharts"]').checked = true;
+                document.getElementById('stat-themeColor').value = '#a855f7';
+                updateHex('stat');
+            }
+            generatePrompt();
+        }
+
+        function generatePrompt() {
+            const isDyn = currentTab === 'dynamic';
+            const prefix = isDyn ? 'dyn' : 'stat';
+
+            const dashboardName = document.getElementById(`${prefix}-dashboardName`).value.trim() || '[Dashboard Name]';
+            const themeColor = document.getElementById(`${prefix}-themeColor`).value;
+            const selectedLibrary = calculateLibrary(prefix);
+            const extraReqInput = document.getElementById(`${prefix}-extraReq`).value.trim();
+            
+            let extraReqText = "";
+            if(extraReqInput) {
+                extraReqText = `\nAdditional Requirements:\n- ${extraReqInput.replace(/\n/g, '\n- ')}\n`;
+            }
+
+            // Button Reaction
+            const btn = document.getElementById('generateBtn');
+            const icon = document.getElementById('generateIcon');
+            const text = document.getElementById('generateText');
+            const originalClass = btn.className;
+            
+            btn.className = "w-full bg-emerald-500 hover:bg-emerald-600 text-white font-bold py-3 px-4 rounded-xl shadow-md transition-all flex justify-center items-center gap-2 transform scale-95";
+            icon.className = "fa-solid fa-check-circle";
+            text.textContent = "สร้างสำเร็จ!";
+            
+            setTimeout(() => {
+                btn.className = originalClass;
+                icon.className = "fa-solid fa-gears";
+                text.textContent = "สร้าง Prompt";
+            }, 1500);
+
+            let template = "";
+
+            if (isDyn) {
+                const sheetName = document.getElementById('dyn-sheetName').value.trim() || 'sheetName';
+                template = `Dashboard:
+- Create a ${dashboardName} dashboard.
+- Create a single index.html file that includes HTML, Tailwind CSS, and JavaScript, and build charts using ${selectedLibrary}. Use only CDN resources.
+- Create a code.gs file to use in Google Apps Script. The function in code.gs should send data from the "${sheetName}" sheet in Google Sheets to index.html for rendering the dashboard.
+
+Critical requirement in the Data Flow: 
+  1. Data Retrieval:
+  - Ensures all values are returned as strings and avoids JSON serialization issues, especially with Date objects.
+
+  2. Data Validation:
+  - Check if the sheet contains actual data beyond the header row.
+  - If the sheet has no data (only headers or empty), return a safe empty dataset instead of null or undefined.
+
+  3. Error Handling:
+  - Wrap all logic in try-catch blocks.
+  - Log detailed error messages using console.error(), including:
+    - Error message
+    - Stack trace (if available)
+    - Context (function name or step)
+
+  4. Frontend Safety:
+  - Always return consistent data structure (e.g., array of objects).
+  - Never return undefined or raw errors directly to the frontend.
+
+ETL:
+1. Currency Cleaning:
+- Always sanitize currency strings before performing any calculations.
+- Implement a helper function (e.g., cleanCurrency) that:
+  - Removes currency symbols
+  - Removes commas (,), spaces, and other non-numeric characters
+  - Converts the result into a valid number (float or integer)
+2. Regex Requirement:
+- Use regex to strip all non-numeric characters except decimal points.
+- Ensure the function handles edge cases like:
+  - Empty values, Null or undefined, Unexpected formats
+3. Chart Data Integrity:
+- ALWAYS apply the cleanCurrency function before aggregating values.
+- Never perform math operations directly on raw strings.
+- Default to 0 instead of NaN if parse fails.
+
+Theme:
+- Color Theme: ${themeColor}
+- Charts Upgrade: Add tooltips, data labels, and markers for more detailed data display. 
+- Layout: Refine layout and data tables for a modern look.
+
+STRICT RULES:
+- Do NOT modify, replace, or change the data source structure under any circumstances.
+- Keep the existing data flow exactly as it is, including google.script.run...() and all related logic.
+- Do not add new APIs or external fetch calls (unless reading the provided data format).
+- All charts and tables must strictly use the current data without altering its structure or origin.
+
+Global Feature Requirement:
+  - Create a "Refresh" button.
+  - Implement a unified filter function that works consistently across ALL charts and sections.
+  - Add meaningful annotations/labels to all charts.
+${extraReqText}
+Sheet Name: ${sheetName}
+Data Structure:
+My dataset contains multiple rows. I will provide you with the header and the first row so you can clearly understand the data structure.`;
+
+            } else {
+                const dataType = document.getElementById('stat-dataType').value;
+                template = `Dashboard:
+- Create a ${dashboardName} dashboard.
+- Create a single index.html file that includes HTML, Tailwind CSS, and JavaScript, and build charts using ${selectedLibrary}. Use only CDN resources.
+
+Data Format:
+- Use ${dataType}
+
+ETL:
+1. Currency Cleaning:
+- Always sanitize currency strings before performing any calculations.
+- Implement a helper function (e.g., cleanCurrency) that:
+  - Removes currency symbols
+  - Removes commas (,), spaces, and other non-numeric characters
+  - Converts the result into a valid number (float or integer)
+2. Regex Requirement:
+- Use regex to strip all non-numeric characters except decimal points.
+- Ensure the function handles edge cases like:
+  - Empty values, Null or undefined, Unexpected formats
+3. Chart Data Integrity:
+- ALWAYS apply the cleanCurrency function before aggregating values.
+- Never perform math operations directly on raw strings.
+- Default to 0 instead of NaN if parse fails.
+
+Theme:
+- Color Theme: ${themeColor}
+- Charts Upgrade: Add tooltips, data labels, and markers for more detailed data display. 
+- Layout: Refine layout and data tables for a modern look.
+
+STRICT RULES:
+- Do NOT modify, replace, or change the data source structure under any circumstances.
+- Do not add new APIs or external fetch calls (unless reading the provided data format).
+- All charts and tables must strictly use the current data without altering its structure or origin.
+
+Global Feature Requirement:
+  - Create a "Refresh" button.
+  - Implement a unified filter function that works consistently across ALL charts and sections.
+  - Add meaningful annotations/labels to all charts.
+${extraReqText}
+Data Structure:
+My dataset contains multiple rows. I will provide you with the header and the first row so you can clearly understand the data structure.`;
+            }
+
+            document.getElementById('promptOutput').value = template;
+            
+            // Flash animation for text area
+            const outputArea = document.getElementById('promptOutput');
+            outputArea.parentElement.classList.add('bg-slate-800');
+            setTimeout(() => outputArea.parentElement.classList.remove('bg-slate-800'), 300);
+        }
+
+        function copyPrompt() {
+            const promptText = document.getElementById('promptOutput');
+            if (!promptText.value) return;
+
+            // Copy to clipboard
+            if (navigator.clipboard && window.isSecureContext) {
+                navigator.clipboard.writeText(promptText.value);
+            } else {
+                promptText.select();
+                document.execCommand('copy');
+                window.getSelection().removeAllRanges();
+            }
+            
+            // Button Reaction
+            const copyBtn = document.getElementById('copyBtn');
+            const copyIcon = document.getElementById('copyIcon');
+            const copyText = document.getElementById('copyText');
+            
+            copyBtn.classList.remove('bg-slate-700', 'hover:bg-slate-600', 'text-slate-300');
+            copyBtn.classList.add('bg-emerald-600', 'hover:bg-emerald-500', 'text-white');
+            copyIcon.className = 'fa-solid fa-check';
+            copyText.textContent = 'Copied!';
+
+            setTimeout(() => {
+                copyBtn.classList.remove('bg-emerald-600', 'hover:bg-emerald-500', 'text-white');
+                copyBtn.classList.add('bg-slate-700', 'hover:bg-slate-600', 'text-slate-300');
+                copyIcon.className = 'fa-regular fa-copy';
+                copyText.textContent = 'Copy Prompt';
+            }, 1500);
+        }
+
+        // Initialize App
+        window.onload = () => {
+            switchTab('dynamic');
+        };
+    </script>
+</body>
+</html>
